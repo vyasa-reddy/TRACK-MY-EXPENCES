@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-3 sm:p-6">
+  <div class="max-w-3xl mx-auto space-y-5">
+    
+    <!-- Header & Account Switcher -->
+    <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Expense Tracker</h1>
+          <p class="text-xs text-slate-500">Track Online & Cash expenses across multiple accounts</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="accountSelect" onchange="switchAccount()" class="bg-slate-50 border border-slate-300 text-slate-800 text-sm rounded-lg px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          <button onclick="createNewAccount()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-3 py-2 rounded-lg transition">+ New</button>
+          <button onclick="deleteCurrentAccount()" title="Delete Current Account" class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-medium px-3 py-2 rounded-lg transition">Delete</button>
+        </div>
+      </div>
+
+      <!-- Budget Input Section -->
+      <div class="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl">
+        <div class="flex items-center gap-2">
+          <label for="budgetInput" class="text-sm font-semibold text-slate-700">Total Budget (₹):</label>
+          <input type="number" id="budgetInput" placeholder="0" class="w-32 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button onclick="saveBudget()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium px-3 py-2 rounded-lg transition">Set</button>
+        </div>
+        <div id="budgetStatus" class="text-xs font-medium text-slate-600"></div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+        <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+          <div class="text-xs text-indigo-600 font-medium">Total Spent</div>
+          <div id="totalSpent" class="text-lg sm:text-xl font-bold text-indigo-950 mt-0.5">₹0</div>
+        </div>
+        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+          <div class="text-xs text-emerald-600 font-medium">Remaining</div>
+          <div id="remainingBudget" class="text-lg sm:text-xl font-bold text-emerald-950 mt-0.5">₹0</div>
+        </div>
+        <div class="bg-sky-50 p-3 rounded-xl border border-sky-100">
+          <div class="text-xs text-sky-600 font-medium">Online Spent</div>
+          <div id="onlineSpent" class="text-lg sm:text-xl font-bold text-sky-950 mt-0.5">₹0</div>
+        </div>
+        <div class="bg-amber-50 p-3 rounded-xl border border-amber-100">
+          <div class="text-xs text-amber-600 font-medium">Cash Spent</div>
+          <div id="cashSpent" class="text-lg sm:text-xl font-bold text-amber-950 mt-0.5">₹0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Add Expense Form -->
+    <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+      <h2 class="text-base font-bold text-slate-800 mb-3">Add New Expense</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-3">
+          <input type="number" id="amountInput" placeholder="Amount (₹)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:col-span-5">
+          <input type="text" id="descInput" placeholder="Description (e.g., Groceries, Fuel)" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="sm:col-span-2">
+          <select id="modeInput" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Online">Online</option>
+            <option value="Cash">Cash</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <button onclick="addTransaction()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm py-2 px-4 rounded-lg transition">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History & Share Section -->
+    <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-sm border border-slate-200">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2">
+          <h2 class="text-base font-bold text-slate-800">Transaction History</h2>
+          <select id="filterMode" onchange="render()" class="text-xs border border-slate-300 rounded-md px-2 py-1 bg-slate-50">
+            <option value="ALL">All</option>
+            <option value="Online">Online Only</option>
+            <option value="Cash">Cash Only</option>
+          </select>
+        </div>
+        <button onclick="shareAllTransactions()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition flex items-center justify-center gap-1.5">
+          <span>Share All History</span>
+        </button>
+      </div>
+
+      <div id="historyList" class="divide-y divide-slate-100"></div>
+    </div>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+  <script>
+    const STORAGE_KEY = 'vyasa_expense_tracker_v1';
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      currentAccountId: 'acc_1',
+      accounts: {
+        'acc_1': {
+          id: 'acc_1',
+          name: 'Main Expenses',
+          budget: 0,
+          transactions: []
+        }
+      }
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2500);
+    }
+
+    function getCurrentAccount() {
+      return state.accounts[state.currentAccountId];
+    }
+
+    function createNewAccount() {
+      const name = prompt('Enter name for new expense account (e.g., Home Construction, Trip, Monthly):');
+      if (!name || !name.trim()) return;
+      const id = 'acc_' + Date.now();
+      state.accounts[id] = {
+        id,
+        name: name.trim(),
+        budget: 0,
+        transactions: []
+      };
+      state.currentAccountId = id;
+      saveState();
+      render();
+      showToast(`Created "${name.trim()}"`);
+    }
+
+    function switchAccount() {
+      state.currentAccountId = document.getElementById('accountSelect').value;
+      saveState();
+      render();
+    }
+
+    function deleteCurrentAccount() {
+      const keys = Object.keys(state.accounts);
+      if (keys.length <= 1) {
+        alert('At least one account must remain.');
+        return;
+      }
+      const acc = getCurrentAccount();
+      if (confirm(`Delete "${acc.name}" and all its history?`)) {
+        delete state.accounts[state.currentAccountId];
+        state.currentAccountId = Object.keys(state.accounts)[0];
+        saveState();
+        render();
+        showToast('Account deleted');
+      }
+    }
+
+    function saveBudget() {
+      const val = parseFloat(document.getElementById('budgetInput').value);
+      if (isNaN(val) || val < 0) {
+        alert('Enter a valid budget amount.');
+        return;
+      }
+      getCurrentAccount().budget = val;
+      saveState();
+      render();
+      showToast('Budget updated');
+    }
+
+    function addTransaction() {
+      const amount = parseFloat(document.getElementById('amountInput').value);
+      const desc = document.getElementById('descInput').value.trim();
+      const mode = document.getElementById('modeInput').value;
+
+      if (isNaN(amount) || amount <= 0) {
+        alert('Please enter a valid amount.');
+        return;
+      }
+      if (!desc) {
+        alert('Please enter a description.');
+        return;
+      }
+
+      const tx = {
+        id: 'tx_' + Date.now(),
+        amount,
+        desc,
+        mode,
+        date: new Date().toLocaleString('en-IN', {
+          day: '2-digit', month: 'short', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        })
+      };
+
+      getCurrentAccount().transactions.unshift(tx);
+      document.getElementById('amountInput').value = '';
+      document.getElementById('descInput').value = '';
+      saveState();
+      render();
+      showToast('Expense added');
+    }
+
+    function deleteTransaction(txId) {
+      const acc = getCurrentAccount();
+      acc.transactions = acc.transactions.filter(t => t.id !== txId);
+      saveState();
+      render();
+      showToast('Entry removed');
+    }
+
+    async function shareText(title, text) {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text });
+          return;
+        } catch (err) {}
+      }
+      navigator.clipboard.writeText(text);
+      showToast('Copied to clipboard! Paste anywhere to share.');
+    }
+
+    function shareSingleTransaction(txId) {
+      const acc = getCurrentAccount();
+      const tx = acc.transactions.find(t => t.id === txId);
+      if (!tx) return;
+      const text = `Expense Details (${acc.name})\n• Item: ${tx.desc}\n• Amount: ₹${tx.amount.toLocaleString('en-IN')}\n• Mode: ${tx.mode}\n• Date: ${tx.date}`;
+      shareText(`${acc.name} - Expense`, text);
+    }
+
+    function shareAllTransactions() {
+      const acc = getCurrentAccount();
+      if (acc.transactions.length === 0) {
+        alert('No transactions to share.');
+        return;
+      }
+      let onlineTotal = 0, cashTotal = 0;
+      acc.transactions.forEach(t => {
+        if (t.mode === 'Online') onlineTotal += t.amount;
+        else cashTotal += t.amount;
+      });
+      const total = onlineTotal + cashTotal;
+      const remaining = acc.budget - total;
+
+      let lines = [
+        `📊 *${acc.name} - Expense Summary*`,
+        `Total Budget: ₹${acc.budget.toLocaleString('en-IN')}`,
+        `Total Spent: ₹${total.toLocaleString('en-IN')} (Online: ₹${onlineTotal.toLocaleString('en-IN')} | Cash: ₹${cashTotal.toLocaleString('en-IN')})`,
+        `Remaining: ₹${remaining.toLocaleString('en-IN')}`,
+        `\n*Transaction History:*`
+      ];
+
+      acc.transactions.forEach((t, idx) => {
+        lines.push(`${idx + 1}. ${t.desc} - ₹${t.amount.toLocaleString('en-IN')} [${t.mode}] (${t.date})`);
+      });
+
+      shareText(`${acc.name} Expense History`, lines.join('\n'));
+    }
+
+    function render() {
+      const select = document.getElementById('accountSelect');
+      select.innerHTML = '';
+      Object.values(state.accounts).forEach(acc => {
+        const opt = document.createElement('option');
+        opt.value = acc.id;
+        opt.textContent = acc.name;
+        if (acc.id === state.currentAccountId) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      const acc = getCurrentAccount();
+      document.getElementById('budgetInput').value = acc.budget || '';
+
+      let onlineTotal = 0;
+      let cashTotal = 0;
+      acc.transactions.forEach(t => {
+        if (t.mode === 'Online') onlineTotal += t.amount;
+        else cashTotal += t.amount;
+      });
+
+      const totalSpent = onlineTotal + cashTotal;
+      const remaining = acc.budget - totalSpent;
+
+      document.getElementById('totalSpent').textContent = `₹${totalSpent.toLocaleString('en-IN')}`;
+      document.getElementById('onlineSpent').textContent = `₹${onlineTotal.toLocaleString('en-IN')}`;
+      document.getElementById('cashSpent').textContent = `₹${cashTotal.toLocaleString('en-IN')}`;
+
+      const remEl = document.getElementById('remainingBudget');
+      remEl.textContent = `₹${remaining.toLocaleString('en-IN')}`;
+      remEl.className = `text-lg sm:text-xl font-bold mt-0.5 ${remaining < 0 ? 'text-rose-600' : 'text-emerald-950'}`;
+
+      const filter = document.getElementById('filterMode').value;
+      const filtered = acc.transactions.filter(t => filter === 'ALL' || t.mode === filter);
+
+      const listEl = document.getElementById('historyList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-sm text-slate-400 py-6 text-center">No transactions recorded yet.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => `
+        <div class="py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-sm text-slate-900 truncate">${t.desc}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${t.mode === 'Online' ? 'bg-sky-100 text-sky-700' : 'bg-amber-100 text-amber-700'}">
+                ${t.mode}
+              </span>
+            </div>
+            <div class="text-xs text-slate-400 mt-0.5">${t.date}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-sm sm:text-base text-slate-800">₹${t.amount.toLocaleString('en-IN')}</span>
+            <button onclick="shareSingleTransaction('${t.id}')" title="Share this entry" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-1.5 rounded-md font-medium transition">Share</button>
+            <button onclick="deleteTransaction('${t.id}')" title="Delete" class="text-rose-500 hover:bg-rose-50 text-xs px-2 py-1.5 rounded-md transition">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>
